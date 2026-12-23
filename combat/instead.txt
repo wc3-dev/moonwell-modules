@@ -1,0 +1,1 @@
+the plus and times of Combat.hit, or the amount of Combat.wound: BlzSetEventDamage

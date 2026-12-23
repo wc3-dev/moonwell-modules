@@ -1,0 +1,75 @@
+local Panels, Places, Spells = require "@panels", require "@places", require "@spells"
+local Combat, Units = require "@combat", require "@units"
+local types = require "types"
+local at, me, foe = Places.at, Player(0), Player(1)
+local loads = event("loads", function(t) TriggerRegisterGameEvent(t, EVENT_GAME_LOADED) end,
+  function() return true end)
+
+scene("what the modules do goes on in a loaded game", function()
+  local hero, grunt = Units.spawn("Hpal", me, at(0, 0)), Units.spawn("ogru", foe, at(500, 0))
+  give(grunt, Units.paused, true)
+  local armor = BlzGetUnitArmor(grunt)
+  each(function() return Units.near(hero, 900, function(u) return u == grunt end) end):run(
+    "aura", function(u) give(u, Units.armor, 5) end)
+  local dead, taken = 0, 0
+  Units.died(grunt):on(function() dead += 1 end)
+  Combat.wound(grunt):on(function(w) w.amount /= 2 end)
+  Combat.hurt(grunt):on(function(w) if not w.attack then taken += w.amount end end)
+  Spells.teach(hero, types.bolt)
+  multiply(hero, Units.size, 1.5)
+
+  local frame: framehandle, sets, clicks = nil :: any, 0, 0
+  Panels.show(me, {
+    kind = "GLUETEXTBUTTON", from = "ScriptDialogButton",
+    x = 0.3, y = 0.2, wide = 0.12, high = 0.03,
+    text = function() return `{dead} dead` end,
+    sees = { { set = function(f: framehandle)
+      frame = f
+      sets += 1
+    end, to = 1 } },
+    click = function() clicks += 1 end,
+  })
+
+  local loaded = false
+  loads():on(function() loaded = true end)
+  wait(1)
+  BlzFrameClick(frame)
+  wait(0.3)
+  check("the button works before", clicks == 1, clicks)
+  SaveGameCheckpoint("mwtest", false)
+  for _ = 1, 4 do
+    wait(0.5)
+    if loaded then break end
+  end
+  if not loaded then
+    print("loading")
+    LoadGame("mwtest.w3z", false)
+    wait(10)
+    check("the game loads", false)
+    return
+  end
+
+  wait(1)
+  check("the panel is made again", sets == 2 and BlzFrameIsVisible(frame), sets)
+  BlzFrameClick(frame)
+  wait(0.3)
+  check("its button works", clicks == 2, clicks)
+  local has = BlzGetUnitArmor(grunt) - armor
+  check("numbers stay", math.abs(has - 5) < 0.05, has)
+  local guard = Units.spawn(types.guard, me, at(-300, 0))
+  local plain = BlzGetUnitArmor(Units.spawn("hfoo", me, at(-300, 300)))
+  check("a type has its code", math.abs(BlzGetUnitArmor(guard) - plain - 3) < 0.05,
+    BlzGetUnitArmor(guard) - plain)
+  local was = BlzGetUnitArmor(hero)
+  UnitAddItem(hero, own(CreateItem(FourCC(types.charm.id), 0, 0), RemoveItem))
+  wait(0.1)
+  check("so has an item", math.abs(BlzGetUnitArmor(hero) - was - 7) < 0.05,
+    BlzGetUnitArmor(hero) - was)
+  check("he casts", Spells.cast(hero, types.bolt, grunt))
+  wait(1.5)
+  check("and it hits, by half", math.abs(taken - 20) < 0.1, taken)
+  KillUnit(grunt)
+  wait(0.3)
+  check("who waited for his death hears it", dead == 1, dead)
+  check("no errors", #errors() == 0)
+end)

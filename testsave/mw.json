@@ -1,0 +1,6 @@
+{
+  "name": "A saved game with modules",
+  "core": "0.3.0",
+  "map": "../test/map.w3x",
+  "modules": ".."
+}

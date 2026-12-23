@@ -1,0 +1,10 @@
+Units.spawn: CreateUnit CreateUnitByName CreateUnitAtLoc CreateUnitAtLocByName CreateCorpse
+Units.remove: RemoveUnit
+give or multiply with Units.armor: BlzSetUnitArmor
+give or multiply with Units.damage: BlzSetUnitBaseDamage
+give or multiply with Units.speed: SetUnitMoveSpeed
+give(unit, Units.paused, true): PauseUnit BlzPauseUnitEx
+give(unit, Units.invulnerable, true): SetUnitInvulnerable
+give(unit, Units.hidden, true): ShowUnit
+give or multiply with Units.size: SetUnitScale
+give with Units.height: SetUnitFlyHeight

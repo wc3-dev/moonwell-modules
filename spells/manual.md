@@ -1,0 +1,38 @@
+# Spells
+
+Abilities that do what your code says. It needs `places` and `units`.
+
+```lua
+local Places, Spells, Units = require "@places", require "@spells", require "@units"
+
+return Spells.spell {
+  id = "A100", name = "Firestorm", icon = "BTNFire", hotkey = "D", button = { 2, 1 },
+  target = "point", ranks = 3, range = { 700, 800, 900 }, area = 250, mana = 50, cooldown = 6,
+  tip = "Burns whoever stands there.",
+  cast = function(c)
+    Places.effect("Abilities\\Spells\\Human\\FlameStrike\\FlameStrike1.mdl", c.point)
+    wait(0.5)
+    for _, foe in Units.near(c.point, 250) do KillUnit(foe) end
+  end,
+}
+```
+
+| Name | |
+|---|---|
+| `Spells.spell(data)` | Makes a spell, in a file of `code/` that is not `main.luau` |
+| `Spells.teach(unit, spell, rank?)` | Gives a unit the spell as long as the script lasts |
+| `Spells.cast(unit, spell, where?)` | Orders a unit to cast it. False if the game refuses |
+
+A spell needs `id`, `name`, `target` (`"none"`, `"point"` or `"unit"`) and `cast`, a script that
+also ends with the caster's death: what is to outlast it, start with `detach`. It gets `caster`,
+`point` and `rank`, and `target` if the spell is one on a unit. What has ranks takes one value for
+all of them, or a list. Any other field of the ability goes into `fields = {}`, by its name in the
+World Editor.
+
+`teach` also gives an ability that `object.ability` made, or one of the game's by its code. An item
+casts a spell with `abilities = storm.id`. A spell can't cast itself (autocast): copy one of the
+game's that does, by `object.ability`.
+
+A new or changed spell can be used in the open game at once: it has blank abilities for four new
+ones of each target. Only another `hotkey`, or something else in `fields`, needs the game opened
+again. The game knows a spell by its order, `spell.order`, and by its code, `spell.code`.

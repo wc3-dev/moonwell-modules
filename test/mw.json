@@ -1,0 +1,5 @@
+{
+  "name": "The modules' own scenes",
+  "core": "0.3.0",
+  "modules": ".."
+}
