@@ -34,8 +34,10 @@ Units.came = event("came") :: (unit: unit?) -> Happening<unit>
 local all: {unit}, as: {[unit]: number} = {}, {}
 local turned = event("turned") :: (unit: unit) -> Happening<boolean>
 local codes: {[number]: Event<unit>} = {} -- for each type that has code of its own
+local group = own(CreateGroup(), DestroyGroup)
 
 local function look(u: unit): ()
+  if not as[u] then all[#all + 1], as[u] = u, 0 end
   local was, is = as[u], GetUnitTypeId(u)
   if is == was or not alive(u) then return end
   as[u] = is
@@ -47,30 +49,31 @@ local function look(u: unit): ()
   happen(Units.came, u, u)
 end
 
-local function meet(u: unit): ()
-  if as[u] then return end
-  all[#all + 1], as[u] = u, 0
-  look(u)
+local function everyone(): {unit} -- also those that `near` leaves out: the hidden and the dead
+  local list = {} :: {unit}
+  for i = 0, 27 do
+    GroupEnumUnitsOfPlayer(group, Player(i), nil)
+    for at = 0, BlzGroupGetSize(group) - 1 do list[#list + 1] = BlzGroupUnitAt(group, at) end
+  end
+  return list
 end
 
 detach("units", function()
-  local everywhere, map = own(GetWorldBounds(), RemoveRect), own(CreateRegion(), RemoveRegion)
-  RegionAddRect(map, everywhere)
-  local enters = event("a unit enters", function(t) TriggerRegisterEnterRegion(t, map, nil) end,
-    function() return GetTriggerUnit() end)
-  enters():on(meet)
   -- Only what the game calls a death counts: a hero whom an Ankh brings back has none.
   Units.died():on(function(d) if as[d.unit] then as[d.unit] = 0 end end)
-  for _, u in ipairs(Units.near(everywhere, 0)) do meet(u) end -- the World Editor's
-  -- The game tells neither when a unit turns into another type nor when each dead one comes back.
+  local everywhere = own(GetWorldBounds(), RemoveRect)
+  for _, u in ipairs(Units.near(everywhere, 0)) do look(u) end -- the World Editor's
+  -- The game doesn't tell when a unit turns into another type or when each dead one comes back.
+  -- Of new ones it tells only through a region of the whole map, whose cells cost each save up to
+  -- 0.4 seconds on a large one. So all are looked at again and again.
   while true do
-    wait(0.1)
-    for i = #all, 1, -1 do
-      local u = all[i]
-      look(u)
-      if GetUnitTypeId(u) ~= 0 then continue end
-      table.remove(all, i)
-      as[u] = nil
+    wait(0.1) -- those that a save has removed are still a player's in the same moment
+    local list = everyone()
+    for _, u in ipairs(list) do look(u) end
+    if #all > #list then -- some are gone
+      for i = #all, 1, -1 do
+        if GetUnitTypeId(all[i]) == 0 then as[table.remove(all, i) :: unit] = nil end
+      end
     end
   end
 end)
@@ -99,7 +102,7 @@ function Units.spawn(what: string | UnitType, owner: player, where: Where, facin
   local id, p = if type(what) == "table" then what.id else what :: string, Places.of(where)
   local u = CreateUnit(owner, FourCC(id), p.x, p.y, facing or 270)
   own(u or error(`the open map has no unit type {id}`, 2), Units.remove)
-  meet(u) -- its type's code begins now: the game tells of it only when this script waits
+  look(u) -- its type's code begins now
   return u
 end
 
@@ -110,8 +113,6 @@ function Units.remove(unit: unit): ()
   refresh(unit)
   RemoveUnit(unit)
 end
-
-local group = own(CreateGroup(), DestroyGroup)
 
 ---The living units within a radius, or only those that `which` holds for. In a region: radius 0.
 function Units.near(where: Where, radius: number, which: ((unit) -> boolean)?): {unit}

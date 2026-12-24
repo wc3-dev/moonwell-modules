@@ -41,8 +41,9 @@ return warden
 ```
 
 It plays for every unit of the type, also one that was trained, summoned or placed in the World
-Editor, and again when a hero comes back. What it makes stays until the unit dies or turns into
-another type, not only until it returns. An image has the looks alone, and no code.
+Editor, and again when a hero comes back. For those that the game makes it begins within 0.1
+seconds. What it makes stays until the unit dies or turns into another type, not only until it
+returns. An image has the looks alone, and no code.
 
 ## Numbers
 
