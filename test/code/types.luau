@@ -80,5 +80,10 @@ local function casts(c: Spells.Cast): ()
 end
 types.aim = Spells.spell { id = "A101", name = "Aim", target = "unit", range = 600, cast = casts }
 types.shout = Spells.spell { id = "A102", name = "Shout", target = "none", cast = casts }
+types.pick = Spells.spell {
+  id = "A103", name = "Pick", target = "unit", cast = casts,
+  fields = { targetsAllowed = "item,tree" },
+}
+types.far = Spells.spell { id = "A104", name = "Far", target = "point", cast = casts }
 
 return types

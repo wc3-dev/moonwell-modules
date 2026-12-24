@@ -5,6 +5,7 @@ $Most = 200 # lines of code
 $Wide = 100 # letters in a line
 $wrong = @()
 $test = (Get-ChildItem "$PSScriptRoot\test", "$PSScriptRoot\testsave" -Recurse -Filter *.luau |
+  Where-Object { $_.FullName -notmatch '[\\/]build[\\/]' } | # it holds the code of the pages
   ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
 
 foreach ($file in Get-ChildItem $PSScriptRoot -Recurse -Include *.luau, *.md, *.ps1) {
@@ -24,8 +25,9 @@ foreach ($file in Get-Item "$PSScriptRoot\*\init.luau") {
   $names = $lines | Select-String '^(?:function ([A-Z]\w+\.\w+)\(|([A-Z]\w+\.\w+) = )' |
     ForEach-Object { -join $_.Matches[0].Groups[1, 2].Value }
   foreach ($name in $names) {
-    if ($page -notmatch "\b$name\b") { $wrong += "${module}: $name is not in its manual" }
-    if ($test -notmatch "\b$name\b") { $wrong += "${module}: no scene plays $name" }
+    $whole = '\b' + [regex]::Escape($name) + '\b'
+    if ($page -cnotmatch $whole) { $wrong += "${module}: $name is not in its manual" }
+    if ($test -cnotmatch $whole) { $wrong += "${module}: no scene plays $name" }
   }
   "{0,-8} {1,3} lines, {2,2} names" -f $module, $code, @($names).Count
 }
@@ -47,8 +49,10 @@ foreach ($page in Get-Item "$PSScriptRoot\*\manual.md", "$PSScriptRoot\README.md
 }
 
 Push-Location $map
-$told = & $Mw build 2>&1 | ForEach-Object { "$_" }
-if ($LASTEXITCODE -ne 0) { $wrong += $told }
+if (Get-Command $Mw -ErrorAction SilentlyContinue) {
+  $told = & $Mw build 2>&1 | ForEach-Object { "$_" }
+  if ($LASTEXITCODE -ne 0) { $wrong += $told }
+} else { $wrong += "there is no tool at $Mw" }
 Pop-Location
 
 $wrong

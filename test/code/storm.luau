@@ -57,6 +57,7 @@ local function spin(me: Storm, goal: Places.Point): ()
     local from, part = place(me.image), 0
     while part < 1 do
       wait(0.02)
+      if not Units.alive(other.image) then return end -- it has no place any more
       part = math.min(1, part + 0.02 / PULL)
       local to = place(other.image)
       SetUnitX(me.image, from.x + (to.x - from.x) * part * part)

@@ -18,4 +18,5 @@ return charm
 | `Items.carried(type, body)` | Plays `body(unit, item)` while a living unit has one of the type |
 
 What it gives stays until the unit drops the item, uses it up or dies, not only until it returns. It
-plays again when a hero comes back with the item, or another unit takes it.
+plays again when a hero comes back with the item, or another unit takes it. Items in a hero's bag
+and those that he wears count too. An image has the looks of its hero's items alone.

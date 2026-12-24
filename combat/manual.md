@@ -6,14 +6,15 @@ What happens to a unit that is hurt, and what scripts make of it. It needs no ot
 |---|---|
 | `Combat.hit(unit?, by?)` | a unit is about to be hurt |
 | `Combat.wound(unit?, by?)` | armor has taken its part of `amount` |
-| `Combat.hurt(unit?, by?)` | the unit has lost `amount` life |
+| `Combat.hurt(unit?, by?)` | the unit loses `amount` life |
 
 Each gives a table with `target`, `source`, `attack` and `amount`, and `hit` one with `plus` and
-`times` too. The game also tells of hits of 0, such as when a spell is cast at a unit. Those are a
-`hit` and a `wound`, but nobody is hurt.
+`times` too. In `hurt` the unit still has that life, and it can be less than `amount`. The game also
+tells of hits of 0, such as when a spell is cast at a unit. Those are a `hit` and a `wound`, but
+nobody is hurt, whatever is added.
 
-A hit is changed in its moments: in `hit` add to `plus` and multiply `times`, in `wound` take from
-`amount`. So a critical strike, a shield and a drain of life do the same whichever came first:
+A hit is changed in its moments: in `hit` add to `plus` and multiply `times`, in `wound` only take
+from `amount`. So a critical strike, a shield and a drain of life do the same whichever came first:
 
 ```lua
 local Combat = require "@combat"

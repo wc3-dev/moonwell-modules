@@ -24,7 +24,8 @@ for _, u in ipairs(Units.near(boss, 600)) do SetWidgetLife(u, BlzGetUnitMaxHP(u)
 
 A type is a code such as `"hfoo"`, or one that `object.unit` made. A `where` is a point, a unit, an
 item or a region: for all units in a region the radius is 0. A unit that is dead or removed already
-has died, for `wait` and `ends`.
+has died, for `wait` and `ends`. One that something else removes, such as a trigger of the World
+Editor's, has died within 0.1 seconds.
 
 ## The code of a type
 
@@ -59,5 +60,6 @@ For `give`, `multiply` and `get`:
 | `Units.height` | How much higher above the ground it is than usual |
 | `Units.paused`, `Units.invulnerable`, `Units.hidden` | On while any script gives `true` |
 
-They stay on a unit that turns into another type. The game's functions for them, `CreateUnit` and
-`RemoveUnit` are this module's: a map that has it is told what to use instead.
+They stay on a unit that turns into another type, and on a hero who dies and comes back. The game's
+functions for them, `CreateUnit` and `RemoveUnit` are this module's: a map that has it is told what
+to use instead.

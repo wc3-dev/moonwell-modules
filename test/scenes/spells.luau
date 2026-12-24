@@ -107,6 +107,49 @@ scene("teach gives any ability, and takes it when nobody gives it any more", fun
   local ok, why = pcall(function() teach(u, "zzzz") end)
   local told = tostring(why):find("^scenes/spells.luau:%d+: the map has no ability zzzz")
   check("one that the map lacks is told", not ok and told ~= nil, why)
+  Units.remove(u)
+  ok, why = pcall(function() teach(u, ring) end)
+  check("a unit that is gone is no mistake", ok, why)
+end)
+
+scene("the highest rank that is given counts, and what a hero learns is his", function()
+  local hero, light = spawn("Hpal", Player(0), at(0, 0)), "AHhb"
+  local function has(): number return GetUnitAbilityLevel(hero, FourCC(light)) end
+  local function giver(rank: number, seconds: number): ()
+    run("a giver", function()
+      teach(hero, light, rank)
+      wait(seconds)
+    end)
+  end
+  SetHeroLevel(hero, 6, false)
+  SelectHeroSkill(hero, FourCC(light))
+  check("he has learned one", has() == 1, has())
+  giver(2, 0.4)
+  giver(1, 0.1)
+  check("two are given", has() == 2, has())
+  wait(0.2)
+  check("and stay when the other's one goes", has() == 2, has())
+  SelectHeroSkill(hero, FourCC(light))
+  check("he learns another", has() == 3, has())
+  wait(0.3)
+  check("then he has the two that he learned", has() == 2, has())
+end)
+
+scene("a spell that an item lends too keeps its rank when the item goes", function()
+  local hero = spawn("Hpal", Player(0), at(0, 0))
+  local function has(): number return GetUnitAbilityLevel(hero, skyfall.code) end
+  local scroll = UnitAddItemById(hero, FourCC(types.scroll.id))
+  check("the item lends the first", has() == 1, has())
+  local s = run("a while", function()
+    teach(hero, skyfall, 3)
+    wait(99)
+  end)
+  check("he is given the third", has() == 3, has())
+  UnitRemoveItem(hero, scroll)
+  wait(0.2)
+  check("and has it without the item", has() == 3, has())
+  stop(s)
+  check("until that ends", has() == 0, has())
 end)
 
 scene("spells on a unit, on a point and on nothing, all on one hero", function()
@@ -129,4 +172,42 @@ scene("spells on a unit, on a point and on nothing, all on one hero", function()
   wait(1.5)
   local missed = distance(hero, at(-400, 0))
   check("on a point", #types.casts == 2 and missed < 50, missed)
+  for _, s in { skyfall, types.aim } do
+    ok, why = pcall(function() Spells.cast(hero, s) end)
+    local told = tostring(why):find("^scenes/spells.luau:%d+: " .. s.name .. " is cast on a")
+    check("one without its place is told", not ok and told ~= nil, why)
+  end
+end)
+
+scene("a spell on items and trees", function()
+  local hero = spawn("Hpal", Player(0), at(0, 0))
+  local item = own(CreateItem(FourCC("ratc"), 200, 0), RemoveItem)
+  local tree = own(CreateDestructable(FourCC("LTlt"), 0, 256, 0, 1, 0), RemoveDestructable)
+  teach(hero, types.pick)
+  wait(0.1)
+  for i, w in { item, tree, tree, item } :: {any} do
+    check("he takes the order", Spells.cast(hero, types.pick, w))
+    race(function() waitUntil(function() return types.casts[i] end) end, function() wait(3) end)
+    local c = types.casts[i].cast
+    local far = distance(c.point, w)
+    check("it is the target, and its place the point", c.target == w and far < 1, far)
+  end
+end)
+
+-- Some of the game's abilities that are aimed at a point, by their orders.
+local AT_POINTS = {
+  righteousfury = "ANcp", selfdestruct = "Asds", summonfactory = "ANsy", sweepingstrike = "AHsw",
+  valiantcharge = "AHch", volcano = "ANvc", blink = "AEbl", blizzard = "AHbz",
+}
+
+scene("a spell at a point goes with the game's ability that has its order", function()
+  local theirs = AT_POINTS[types.far.order]
+  check("the game aims that at a point too", theirs ~= nil, types.far.order)
+  teach(spawn("hfoo", Player(0), at(-300, 0)), theirs or "AHbz") -- the game's is there first
+  local hero = spawn("Hpal", Player(0), at(0, 0))
+  teach(hero, types.far)
+  wait(0.1)
+  check("he takes the order", Spells.cast(hero, types.far, at(400, 0)))
+  race(function() waitUntil(function() return types.casts[1] end) end, function() wait(3) end)
+  check("and casts it", types.casts[1] ~= nil and close(types.casts[1].cast.point.x, 400))
 end)

@@ -15,5 +15,6 @@ end)
 |---|---|
 | `Moves.glide(unit, where, seconds, arc?)` | Moves it in a line, or an arc so high, and waits |
 
-A glide that is cut short leaves the unit where it is, on the ground. Two at once add up. Nothing
-stands in its way: `SetUnitPosition` puts a unit beside a tree that it came down in.
+A glide that is cut short leaves the unit where it is, on the ground, and one ends with the unit's
+death. Two at once add up. It stops at the edge of the map, and nothing else stands in its way:
+`SetUnitPosition` puts a unit beside a tree that it came down in.

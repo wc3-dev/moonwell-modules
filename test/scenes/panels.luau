@@ -93,6 +93,30 @@ scene("each button plays its own script", function()
   check("each its own", clicks[1] == 1 and clicks[2] == 2, table.concat(clicks, " "))
 end)
 
+scene("a button that is off by the time that its click is heard stays off", function()
+  local clicks, button: framehandle = 0, nil :: any
+  show(me, {
+    kind = "GLUETEXTBUTTON", from = "ScriptDialogButton", wide = 0.1, high = 0.03, text = "Buy",
+    sees = { { set = function(f: framehandle) button = f end, to = 1 } },
+    click = function() clicks += 1 end,
+  })
+  wait(0.2)
+  BlzFrameClick(button)
+  wait(0.2)
+  check("one that is on stays on", clicks == 1 and BlzFrameGetEnable(button), clicks)
+  BlzFrameClick(button)
+  BlzFrameSetEnable(button, false)
+  wait(0.2)
+  check("one that is off stays off", clicks == 2 and not BlzFrameGetEnable(button), clicks)
+end)
+
+scene("a frame with only one of wide and high is told", function()
+  show(me, { texture = BACK, wide = 0.1 })
+  wait(0.3)
+  local told = errors()
+  check("once", #told == 1 and told[1]:find("both wide and high") ~= nil, told[1])
+end)
+
 scene("a mistake in what is shown is told once, and can't change the game", function()
   local u, looks = spawn("hfoo", me, at(0, 0)), 0
   show(me, { kind = "TEXT", wide = 0.1, high = 0.02, text = function()

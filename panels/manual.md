@@ -25,7 +25,8 @@ Any field of a frame can be left out:
 | Field | |
 |---|---|
 | `kind`, `from` | One of the game's frame types, and a template of the game's or your own |
-| `x`, `y`, `wide`, `high` | Right and down from the frame around it. The screen is 0.6 high |
+| `x`, `y` | Right and down from the frame around it. The screen is 0.6 high |
+| `wide`, `high` | Its size: both, or none if its template has one |
 | `point` | Another corner to count from, on both: `FRAMEPOINT_BOTTOMRIGHT` |
 | `text`, `texture`, `hidden` | A value, or a function that is looked at ten times a second |
 | `click` | A script that plays on every computer when the player clicks |
@@ -35,5 +36,9 @@ Any field of a frame can be left out:
 
 `x` and `y` of the outermost frame count from the corner of the player's window, however wide that
 is. The functions run on that player's computer alone, so they can look at the game, not change it.
-To destroy a frame can crash the game: they are hidden and used again. A panel is there again in a
-game that was saved and loaded.
+One that fails is told, and not asked again. A click's script ends with the panel: what is to
+outlast it, start with `detach`.
+
+To destroy a frame can crash the game: they are hidden, and used again by a frame that sets the same
+things. So what a function of your own in `sees` has done to a frame can still be there. A panel is
+there again in a game that was saved and loaded.

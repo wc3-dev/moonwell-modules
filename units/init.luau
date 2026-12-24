@@ -13,7 +13,7 @@ local removed: {[unit]: boolean}, moment = {}, 0
 ---Whether a unit lives. False for one that has been removed.
 function Units.alive(unit: unit): boolean
   if removed[unit] and moment == now() then return false end
-  return GetUnitTypeId(unit) ~= 0 and GetWidgetLife(unit) > 0.405
+  return GetUnitTypeId(unit) ~= 0 and not IsUnitType(unit, UNIT_TYPE_DEAD) -- a corpse can have life
 end
 local alive = Units.alive
 
@@ -41,12 +41,11 @@ local function look(u: unit): ()
   local was, is = as[u], GetUnitTypeId(u)
   if is == was or not alive(u) then return end
   as[u] = is
-  if was ~= 0 then
-    run("turned", function() refresh(u) end)
-    happen(turned, true, u)
-  end
+  -- One that turns or comes back has lost some of what scripts give it: a pause, being hidden.
+  run("again", function() refresh(u) end)
+  if was ~= 0 then happen(turned, true, u) end
   if codes[is] then happen(codes[is], u) end
-  happen(Units.came, u, u)
+  if alive(u) then happen(Units.came, u, u) end -- its code may have taken it away
 end
 
 local function everyone(): {unit} -- also those that `near` leaves out: the hidden and the dead
@@ -72,7 +71,11 @@ detach("units", function()
     for _, u in ipairs(list) do look(u) end
     if #all > #list then -- some are gone
       for i = #all, 1, -1 do
-        if GetUnitTypeId(all[i]) == 0 then as[table.remove(all, i) :: unit] = nil end
+        local u = all[i]
+        if GetUnitTypeId(u) ~= 0 then continue end
+        table.remove(all, i)
+        as[u] = nil
+        run("gone", function() refresh(u) end) -- else who waits for its death waits for ever
       end
     end
   end
@@ -84,7 +87,8 @@ function Units.lives(what: string | UnitType, body: (unit) -> ()): ()
   if type(what) == "table" then id, name = what.id, what.name or what.id end
   local code = FourCC(id)
   local function life(u: unit): ()
-    if IsUnitIllusion(u) then return end -- an image has the looks alone
+    -- an image has the looks alone, and another's code may have taken the unit away
+    if IsUnitIllusion(u) or not alive(u) then return end
     Units.died(u):ends()
     turned(u):ends()
     body(u)

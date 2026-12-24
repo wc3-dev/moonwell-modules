@@ -15,12 +15,14 @@ scene("what the modules do goes on in a loaded game", function()
     "aura", function(u) give(u, Units.armor, 5) end)
   local dead, taken = 0, 0
   Units.died(grunt):on(function() dead += 1 end)
-  Combat.wound(grunt):on(function(w) w.amount /= 2 end)
+  Combat.hit(grunt):on(function(h) h.times /= 2 end)
   Combat.hurt(grunt):on(function(w) if not w.attack then taken += w.amount end end)
   Spells.teach(hero, types.bolt)
   multiply(hero, Units.size, 1.5)
 
+  local loaded = false
   local frame: framehandle, sets, clicks = nil :: any, 0, 0
+  local first: framehandle?, looks, lost = nil, 0, 0
   Panels.show(me, {
     kind = "GLUETEXTBUTTON", from = "ScriptDialogButton",
     x = 0.3, y = 0.2, wide = 0.12, high = 0.03,
@@ -28,11 +30,16 @@ scene("what the modules do goes on in a loaded game", function()
     sees = { { set = function(f: framehandle)
       frame = f
       sets += 1
-    end, to = 1 } },
+    end, to = 1 }, { set = function(f: framehandle)
+      first = first or f
+      if loaded and f == first then lost += 1 end
+    end, to = function()
+      looks += 1
+      return looks
+    end } },
     click = function() clicks += 1 end,
   })
 
-  local loaded = false
   loads():on(function() loaded = true end)
   wait(1)
   BlzFrameClick(frame)
@@ -53,6 +60,7 @@ scene("what the modules do goes on in a loaded game", function()
 
   wait(1)
   check("the panel is made again", sets == 2 and BlzFrameIsVisible(frame), sets)
+  check("and nothing is set on the one that is lost", lost == 0, lost)
   BlzFrameClick(frame)
   wait(0.3)
   check("its button works", clicks == 2, clicks)

@@ -5,7 +5,7 @@ local PICK, DROP = EVENT_PLAYER_UNIT_PICKUP_ITEM, EVENT_PLAYER_UNIT_DROP_ITEM
 
 local Items = {}
 
-type Has = { unit: unit, item: item }
+type Has = { unit: unit, item: item, over: boolean }
 local codes: {[number]: Event<Has>} = {} -- for each type that has code of its own
 local held: {Has} = {} -- those that living units have
 
@@ -17,11 +17,13 @@ local moved = event("an item", { PICK, DROP }, function()
 end)
 
 local function has(u: unit, i: item): ()
+  if IsUnitIllusion(u) then return end -- an image has the looks alone
   for _, h in ipairs(held) do if h.item == i and h.unit == u then return end end
   detach("an item", function()
-    local me = { unit = u, item = i }
+    local me = { unit = u, item = i, over = false }
     table.insert(held, me)
     atEnd(function()
+      me.over = true
       for at, h in ipairs(held) do if h == me then table.remove(held, at) end end
     end)
     Units.died(u):ends()
@@ -34,9 +36,12 @@ end
 
 moved():on(function(m) if m.unit then has(m.unit, m.item) end end)
 Units.came():on(function(u) -- with what it has already: a hero comes back with his items
-  for slot = 0, UnitInventorySize(u) - 1 do
-    local i = UnitItemInSlot(u, slot)
-    if i then has(u, i) end
+  local function see(i: item?): () if i then has(u, i) end end
+  for slot = 0, UnitInventorySize(u) - 1 do see(UnitItemInSlot(u, slot)) end
+  local bag = UnitExtendedInventorySize(u) -- without one a unit wears nothing either
+  for slot = 0, bag - 1 do see(UnitItemInBagSlot(u, slot)) end
+  for slot = 0, if bag > 0 then 8 else -1 do
+    see(UnitItemInEquipmentSlot(u, ConvertLoadoutSlot(slot)))
   end
 end)
 
@@ -46,6 +51,7 @@ function Items.carried(what: string | ItemType, body: (unit, item) -> ()): ()
   if type(what) == "table" then id, name = what.id, what.name or what.id end
   local code = FourCC(id)
   local function life(h: Has): ()
+    if h.over then return end -- another's code has used it up or taken it away
     Units.died(h.unit):ends()
     moved(h.item):ends()
     body(h.unit, h.item)

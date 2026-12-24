@@ -21,9 +21,16 @@ local function console(): Made
 end
 
 -- Destroying a frame can crash the game: they are hidden and used again. A frame stays tied to the
--- one it was made in, so it is used again in that one only. Its name says which it is, and so the
--- code that a save brings finds it.
+-- one it was made in, so it is used again in that one only, and by one that sets the same things of
+-- it, so that nothing is left of the last. Its name says which it is, and so the code that a save
+-- brings finds it.
 local spare: {[string]: { count: number, names: {string} }} = {}
+-- the game's own settings, as names have them
+local SETS: {[any]: string} = {
+  [BlzFrameSetAlpha] = "alpha", [BlzFrameSetScale] = "scale", [BlzFrameSetEnable] = "enable",
+  [BlzFrameSetTextColor] = "color", [BlzFrameSetVertexColor] = "tint", [BlzFrameSetValue] = "value",
+  [BlzFrameSetStepSize] = "step", [BlzFrameSetTextSizeLimit] = "limit",
+}
 local clicks: {[string]: Event<player>} = {} -- by the button's name
 
 local loads = 0 -- a loaded game has lost its frames: then all are made again
@@ -34,16 +41,27 @@ loaded():on(function()
   spare, clicks = {}, {}
 end)
 
-local function frame(kind: string, from: string, parent: Made): Made
+local function frame(p: Frame, parent: Made): Made
+  if (p.wide == nil) ~= (p.high == nil) then error("a frame has both wide and high, or none", 0) end
+  local kind, from = p.kind or "BACKDROP", p.from or ""
   local key, load = `{parent.name} > {kind} {from}`, loads
+  if p.texture ~= nil then key ..= " texture" end
+  if p.text ~= nil then key ..= " text" end
+  if p.wide then key ..= " size" end
+  for _, s in ipairs(p.sees or {}) do
+    if s.to ~= nil then key ..= " " .. (SETS[s.set] or "own") end
+  end
   local pool = spare[key] or { count = 0, names = {} }
   spare[key] = pool
   if #pool.names == 0 then
     pool.count += 1
-    pool.names[1] = key .. pool.count
+    pool.names[1] = `{key} #{pool.count}`
   end
   local name = table.remove(pool.names) :: string
   local f = BlzGetFrameByName(name, 0) or BlzCreateFrameByType(kind, name, parent.frame, from, 0)
+  -- until it has its own: one without a texture is green
+  if kind == "BACKDROP" and from == "" then BlzFrameSetTexture(f, BLANK, 0, true) end
+  if p.text ~= nil then BlzFrameSetText(f, "") end
   atEnd(function()
     if load ~= loads then return end
     BlzFrameSetVisible(f, false)
@@ -75,7 +93,7 @@ local function clicked(button: Made): Event<player>
 end
 
 local function make(p: Frame, parent: Made, level: number, follow: {Follow}): Made
-  local made = frame(p.kind or "BACKDROP", p.from or "", parent)
+  local made = frame(p, parent)
   local f, point = made.frame, p.point or FRAMEPOINT_TOPLEFT
   BlzFrameClearAllPoints(f)
   BlzFrameSetPoint(f, point, parent.frame, point, p.x or 0, -(p.y or 0))
@@ -95,8 +113,9 @@ local function make(p: Frame, parent: Made, level: number, follow: {Follow}): Ma
   if click then
     clicked(made)():on(function(player)
       only(player, function() -- else a clicked button keeps the keyboard
+        local on = BlzFrameGetEnable(f) -- it may be off by the time that the click is heard
         BlzFrameSetEnable(f, false)
-        BlzFrameSetEnable(f, true)
+        BlzFrameSetEnable(f, on)
       end)
       click()
     end)
@@ -107,25 +126,32 @@ local function make(p: Frame, parent: Made, level: number, follow: {Follow}): Ma
 end
 
 -- The player's whole window, however wide it is. The game's own frames fill the middle of it.
+local shape = 16 / 9
 local WINDOW: Frame = { texture = BLANK, sees = { {
-  to = function() return BlzGetLocalClientWidth() / math.max(1, BlzGetLocalClientHeight()) end,
+  to = function()
+    local wide, high = BlzGetLocalClientWidth(), BlzGetLocalClientHeight()
+    if high > 0 then shape = wide / high end -- a window that is minimized has none
+    return shape
+  end,
   set = function(f, shape)
     BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.4 - 0.3 * shape, 0.6)
     BlzFrameSetAbsPoint(f, FRAMEPOINT_BOTTOMRIGHT, 0.4 + 0.3 * shape, 0)
   end,
 } } }
 
-local Panels = {}
+local Panels, shown = {}, 0
 
 ---Shows a frame and its parts to one player for as long as the running script lasts.
 function Panels.show(player: player, tree: Frame): ()
+  shown = shown % 99999 + 1 -- under the tooltips
+  local level = shown -- the last one shown is on top
   each(function() return { loads } end):run("show", function()
-    local follow = {} :: {Follow}
-    local window = make(WINDOW, console(), now() // 1, follow) -- the last one shown is on top
+    local follow, load = {} :: {Follow}, loads
+    local window = make(WINDOW, console(), level, follow)
     make(tree, window, 1, follow)
     BlzFrameSetVisible(window.frame, false) -- every computer makes it, and one shows it
     only(player, function() BlzFrameSetVisible(window.frame, true) end)
-    while true do
+    while load == loads do -- else these frames are lost
       only(player, function()
         for _, f in ipairs(follow) do
           local to, value = f.to, f.to

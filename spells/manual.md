@@ -26,13 +26,19 @@ return Spells.spell {
 A spell needs `id`, `name`, `target` (`"none"`, `"point"` or `"unit"`) and `cast`, a script that
 also ends with the caster's death: what is to outlast it, start with `detach`. It gets `caster`,
 `point` and `rank`, and `target` if the spell is one on a unit. What has ranks takes one value for
-all of them, or a list. Any other field of the ability goes into `fields = {}`, by its name in the
-World Editor.
+all of them, or a list, of which a spell without `ranks` has the first. Any other field of the
+ability goes into `fields = {}`, by its name in the World Editor. With
+`fields = { targetsAllowed = "item,tree" }` the `target` is an item or a tree.
 
-`teach` also gives an ability that `object.ability` made, or one of the game's by its code. An item
-casts a spell with `abilities = storm.id`. A spell can't cast itself (autocast): copy one of the
-game's that does, by `object.ability`.
+`teach` also gives an ability that `object.ability` made, or one of the game's by its code. When
+scripts give a unit several ranks the highest counts, and what a hero learns meanwhile is his. A
+spell that is gone and taught again is ready at once. An item casts a spell with
+`abilities = storm.id`. A spell can't cast itself (autocast): copy one of the game's that does, by
+`object.ability`.
 
 A new or changed spell can be used in the open game at once: it has blank abilities for four new
-ones of each target. Only another `hotkey`, or something else in `fields`, needs the game opened
-again. The game knows a spell by its order, `spell.order`, and by its code, `spell.code`.
+ones of each target. Only another `hotkey`, the circle that shows an `area`, something else in
+`fields` and the spell of an item need the game opened again.
+
+The game knows a spell by its code, `spell.code`, and by its order, `spell.order`. A unit casts all
+that it has with one order, so give it no ability of the game's that has the same.

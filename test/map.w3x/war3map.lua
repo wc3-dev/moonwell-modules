@@ -1,4 +1,30 @@
+gg_trg_Sorceress_stops = nil
 function InitGlobals()
+end
+
+function Trig_Sorceress_stops_Conditions()
+if (not (GetIssuedOrderIdBJ() == String2OrderIdBJ("stop"))) then
+return false
+end
+if (not (GetUnitTypeId(GetOrderedUnit()) == FourCC("hsor"))) then
+return false
+end
+return true
+end
+
+function Trig_Sorceress_stops_Actions()
+RemoveUnit(GetOrderedUnit())
+end
+
+function InitTrig_Sorceress_stops()
+gg_trg_Sorceress_stops = CreateTrigger()
+TriggerRegisterAnyUnitEventBJ(gg_trg_Sorceress_stops, EVENT_PLAYER_UNIT_ISSUED_ORDER)
+TriggerAddCondition(gg_trg_Sorceress_stops, Condition(Trig_Sorceress_stops_Conditions))
+TriggerAddAction(gg_trg_Sorceress_stops, Trig_Sorceress_stops_Actions)
+end
+
+function InitCustomTriggers()
+InitTrig_Sorceress_stops()
 end
 
 function InitCustomPlayerSlots()
@@ -24,6 +50,7 @@ SetAmbientNightSound("LordaeronSummerNight")
 SetMapMusic("Music", true, 0)
 InitBlizzard()
 InitGlobals()
+InitCustomTriggers()
 end
 
 function config()
