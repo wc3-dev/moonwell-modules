@@ -50,6 +50,11 @@ scene("a caster killed in the air leaves nothing behind", function()
   check("he is put back on the ground at once", close(up, 0), up)
 end)
 
+scene("a spell shows only what its code does", function()
+  local d = object.open(skyfall.id) :: any
+  check("no pictures of Channel's", d.caster == "" and d.target == "" and d.effect == "")
+end)
+
 scene("a spell with three ranks", function()
   local lost, mana, cool, tips = {}, {}, {}, {} :: {string}
   for rank = 1, 3 do

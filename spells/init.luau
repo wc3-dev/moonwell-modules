@@ -62,6 +62,7 @@ local function ability(s: any): any
     targetType = TARGETS[s.target], baseOrderID_Ncl6 = order(s.target),
     options = if s.target == "point" and s.area then 3 else 1, -- 2 is its circle on the ground
     followThroughTime = 0, artDuration = 0, disableOtherAbilities = false,
+    caster = "", target = "", effect = "", -- else it shows the game's Death Pact
     tooltipNormal = s.name, tooltipNormalExtended = s.tip or " ", hotkeyNormal = s.hotkey,
     castRange = s.range or 700, areaOfEffect = s.area or 0, manaCost = s.mana or 0,
     cooldown = s.cooldown or 0,
