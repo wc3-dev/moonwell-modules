@@ -15,7 +15,8 @@ local Combat = {}
 Combat.hit = event("hit") :: OfUnit<Hit>
 ---Armor has taken its part: a shield takes from `amount`.
 Combat.wound = event("wound") :: OfUnit<Wound>
----The unit has lost this much life.
+---The unit has lost this much life. The game's hits of 0, such as when a spell is cast at it, don't
+---count.
 Combat.hurt = event("hurt") :: OfUnit<Wound>
 
 local function tells(kind: playerunitevent, first: any, last: any): ()
@@ -29,7 +30,7 @@ local function tells(kind: playerunitevent, first: any, last: any): ()
     happen(first, h, h.target, h.source)
     local is = (h.amount + h.plus) * h.times
     if is ~= was then BlzSetEventDamage(is) end
-    if last then happen(last, h, h.target, h.source) end
+    if last and h.amount > 0 then happen(last, h, h.target, h.source) end
   end)
 end
 tells(EVENT_PLAYER_UNIT_DAMAGING, Combat.hit)

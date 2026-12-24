@@ -9,7 +9,8 @@ What happens to a unit that is hurt, and what scripts make of it. It needs no ot
 | `Combat.hurt(unit?, by?)` | the unit has lost `amount` life |
 
 Each gives a table with `target`, `source`, `attack` and `amount`, and `hit` one with `plus` and
-`times` too.
+`times` too. The game also tells of hits of 0, such as when a spell is cast at a unit. Those are a
+`hit` and a `wound`, but nobody is hurt.
 
 A hit is changed in its moments: in `hit` add to `plus` and multiply `times`, in `wound` take from
 `amount`. So a critical strike, a shield and a drain of life do the same whichever came first:

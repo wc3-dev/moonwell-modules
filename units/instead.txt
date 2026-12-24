@@ -1,4 +1,4 @@
-Units.spawn: CreateUnit CreateUnitByName CreateUnitAtLoc CreateUnitAtLocByName CreateCorpse
+Units.spawn: CreateUnit CreateUnitByName CreateUnitAtLoc CreateUnitAtLocByName
 Units.remove: RemoveUnit
 give or multiply with Units.armor: BlzSetUnitArmor
 give or multiply with Units.damage: BlzSetUnitBaseDamage

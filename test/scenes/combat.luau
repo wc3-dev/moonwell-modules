@@ -24,10 +24,11 @@ scene("a hit can be taken, changed and read as it lands", function()
     local w = wound(b):wait()
     w.amount = 0
   end)
+  local seen = -1
+  hurt(b):on(function(w) seen = w.amount end)
   blow(a, b, 100)
   check("the first is taken", GetWidgetLife(b) == full, GetWidgetLife(b))
-  local seen = 0
-  hurt(b):on(function(w) seen = w.amount end)
+  check("and hurts nobody", seen == -1, seen)
   blow(a, b, 100)
   local lost = full - GetWidgetLife(b)
   check("the second is not", lost > 50, lost)
