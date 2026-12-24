@@ -1,7 +1,8 @@
 # Moonwell modules
 
-The things in the game, for maps on the [Moonwell core](../moonwell-core): each kind of thing is a
-module of its own, and a map brings in those that it uses.
+The things in the game, for maps on the
+[Moonwell core](https://github.com/wc3-dev/moonwell-core): each kind of thing is a module of its
+own, and a map brings in those that it uses.
 
 | Module | |
 |---|---|
@@ -33,7 +34,8 @@ left out without anything else.
 - `instead.txt` lists the game's functions that it takes over, with what to use.
 - `manual.md` is all that there is to read about it, and `test/scenes/` plays all that it promises.
 
-`check.ps1` sees to the last two, and to its size: at most 200 lines of code.
+`check.ps1` sees to the last two, and to its size: at most 200 lines of code. It looks for the core,
+with its tool built, in `moonwell-core` beside this folder.
 
 ## What is where
 
