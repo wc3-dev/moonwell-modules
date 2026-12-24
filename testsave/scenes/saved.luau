@@ -8,6 +8,8 @@ local loads = event("loads", function(t) TriggerRegisterGameEvent(t, EVENT_GAME_
 scene("what the modules do goes on in a loaded game", function()
   local hero, grunt = Units.spawn("Hpal", me, at(0, 0)), Units.spawn("ogru", foe, at(500, 0))
   give(grunt, Units.paused, true)
+  local old = Units.spawn(types.guard, me, at(-600, 0))
+  local once = BlzGetUnitArmor(old)
   local armor = BlzGetUnitArmor(grunt)
   each(function() return Units.near(hero, 900, function(u) return u == grunt end) end):run(
     "aura", function(u) give(u, Units.armor, 5) end)
@@ -56,9 +58,11 @@ scene("what the modules do goes on in a loaded game", function()
   check("its button works", clicks == 2, clicks)
   local has = BlzGetUnitArmor(grunt) - armor
   check("numbers stay", math.abs(has - 5) < 0.05, has)
+  check("a type's code goes on, and isn't begun again",
+    math.abs(BlzGetUnitArmor(old) - once) < 0.05, BlzGetUnitArmor(old) - once)
   local guard = Units.spawn(types.guard, me, at(-300, 0))
   local plain = BlzGetUnitArmor(Units.spawn("hfoo", me, at(-300, 300)))
-  check("a type has its code", math.abs(BlzGetUnitArmor(guard) - plain - 3) < 0.05,
+  check("a new one has it too", math.abs(BlzGetUnitArmor(guard) - plain - 3) < 0.05,
     BlzGetUnitArmor(guard) - plain)
   local was = BlzGetUnitArmor(hero)
   UnitAddItem(hero, own(CreateItem(FourCC(types.charm.id), 0, 0), RemoveItem))
