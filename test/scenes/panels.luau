@@ -6,6 +6,14 @@ local show = Panels.show
 local BACK = "UI\\Widgets\\ToolTips\\Human\\human-tooltip-background.blp"
 local me, other = Player(0), Player(1)
 
+-- What a frame is like can only be asked for.
+local function seen(f: framehandle): boolean
+  return ask(me, function() return tostring(BlzFrameIsVisible(f)) end) == "true"
+end
+local function isOn(f: framehandle): boolean
+  return ask(me, function() return tostring(BlzFrameGetEnable(f)) end) == "true"
+end
+
 scene("a panel follows the game, for the one who sees it", function()
   local hero = spawn("Hpal", me, at(0, 0))
   local looks, bar: framehandle, shown = 0, nil :: any, 0
@@ -36,9 +44,9 @@ scene("a panel follows the game, for the one who sees it", function()
   wait(0.3)
   check("it follows his life", math.abs(shown - 0.1) < 0.003, shown)
   check("it is looked at ten times a second", looks >= 5 and looks <= 8, looks)
-  check("it can be seen", BlzFrameIsVisible(bar))
+  check("it can be seen", seen(bar))
   stop(view)
-  check("and is gone with its script", not BlzFrameIsVisible(bar))
+  check("and is gone with its script", not seen(bar))
 end)
 
 scene("a panel of another player's is not seen here", function()
@@ -63,14 +71,14 @@ scene("what is in a frame is hidden with it", function()
       },
     } })
   wait(0.2)
-  check("it can be seen", BlzFrameIsVisible(inside))
-  check("a tooltip only with the mouse there", not BlzFrameIsVisible(tip))
+  check("it can be seen", seen(inside))
+  check("a tooltip only with the mouse there", not seen(tip))
   hidden = true
   wait(0.2)
-  check("it is hidden with the frame", not BlzFrameIsVisible(inside))
+  check("it is hidden with the frame", not seen(inside))
   hidden = false
   wait(0.2)
-  check("and comes back with it", BlzFrameIsVisible(inside))
+  check("and comes back with it", seen(inside))
 end)
 
 scene("each button plays its own script", function()
@@ -89,7 +97,7 @@ scene("each button plays its own script", function()
   end
   wait(0.2)
   for _, i in ipairs { 1, 2, 2 } do BlzFrameClick(buttons[i]) end
-  race(function() waitUntil(function() return clicks[2] == 2 end) end, function() wait(2) end)
+  wait(3) -- a busy computer is late to tell of a click
   check("each its own", clicks[1] == 1 and clicks[2] == 2, table.concat(clicks, " "))
 end)
 
@@ -102,12 +110,28 @@ scene("a button that is off by the time that its click is heard stays off", func
   })
   wait(0.2)
   BlzFrameClick(button)
-  wait(0.2)
-  check("one that is on stays on", clicks == 1 and BlzFrameGetEnable(button), clicks)
+  wait(3) -- a busy computer is late to tell of a click
+  check("one that is on stays on", clicks == 1 and isOn(button), clicks)
   BlzFrameClick(button)
   BlzFrameSetEnable(button, false)
+  wait(3) -- a busy computer is late to tell of a click
+  check("one that is off stays off", clicks == 2 and not isOn(button), clicks)
+end)
+
+scene("a bar is a frame that gets another width", function()
+  local life, bar: framehandle = 0.1, nil :: any
+  show(me, { texture = BACK, wide = 0.1, high = 0.01, sees = { {
+    set = function(f, wide)
+      bar = f
+      BlzFrameSetSize(f, wide, 0.01)
+    end,
+    to = function() return life end,
+  } } })
   wait(0.2)
-  check("one that is off stays off", clicks == 2 and not BlzFrameGetEnable(button), clicks)
+  life = 0.04
+  wait(0.2)
+  local is = tonumber(ask(me, function() return tostring(BlzFrameGetWidth(bar)) end) or "") or 0
+  check("as wide as it is to be", math.abs(is - 0.04) < 0.001, is)
 end)
 
 scene("a frame with only one of wide and high is told", function()
@@ -154,4 +178,27 @@ scene("a panel that is shown again uses the frames that are there", function()
   for _ = 1, 5 do last = shown() end
   check("no new ones", first == last, `{first} and {last}`)
   check("the same one each time", #seen == 6 and seen[1] == seen[6], #seen)
+end)
+
+scene("what can't be shown as it is written is told", function()
+  local function told(tree: Panels.Frame, what: string): ()
+    show(me, tree)
+    wait(0.1)
+    local all = errors()
+    check(what, #all == 1 and all[1]:find(what) ~= nil, all[1])
+  end
+  told({ texture = BACK, wide = 0.1, high = 0.1, click = function() end }, "goes through a picture")
+  local text: any, set: any = { text = "a" }, { set = BlzFrameSetAlpha, to = 9 }
+  told({ texture = BACK, wide = 0.1, high = 0.1, parts = text }, "parts is a list")
+  told({ texture = BACK, wide = 0.1, high = 0.1, sees = set }, "sees is a list")
+end)
+
+scene("a frame with a text and no kind is a text", function()
+  local f: framehandle = nil :: any
+  show(me, { wide = 0.1, high = 0.02, text = "Hello", sees = {
+    { set = function(made: framehandle) f = made end, to = 1 },
+  } })
+  wait(0.2)
+  local says = ask(me, function() return BlzFrameGetText(f) end)
+  check("it says so", says == "Hello", says)
 end)

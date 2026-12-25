@@ -74,6 +74,14 @@ for _, what in ipairs { types.charm, types.potion, types.tome, types.scroll } do
   end)
 end
 
+-- items that lend a spell and stay: a lamp and a pair of gloves the Paladin's own light
+types.wand = object.item {
+  id = "I005", from = "phea", name = "Wand", abilities = skyfall.id, perishable = false,
+  numberOfCharges = 0,
+}
+types.lamp = object.item { id = "I006", from = "phea", name = "Lamp", abilities = "AHhb" }
+types.gloves = object.item { id = "I007", from = "erbg", name = "Gloves", abilities = "AHhb" }
+
 -- spells on a unit and on nothing: skyfall is one on a point
 local function casts(c: Spells.Cast): ()
   table.insert(types.casts, { cast = c, here = Places.of(c.caster) })
@@ -85,5 +93,9 @@ types.pick = Spells.spell {
   fields = { targetsAllowed = "item,tree" },
 }
 types.far = Spells.spell { id = "A104", name = "Far", target = "point", cast = casts }
+types.fetch = Spells.spell {
+  id = "A105", name = "Fetch", target = "unit", fields = { targetsAllowed = "item" },
+  cast = function(c) UnitAddItem(c.caster, c.target) end,
+}
 
 return types

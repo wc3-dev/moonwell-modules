@@ -8,17 +8,14 @@ local Items = {}
 type Has = { unit: unit, item: item, over: boolean }
 local codes: {[number]: Event<Has>} = {} -- for each type that has code of its own
 local held: {Has} = {} -- those that living units have
-
--- An item goes to a unit, or to none.
-local moved = event("an item", { PICK, DROP }, function()
-  local i, to = GetManipulatedItem(), nil :: unit?
-  if GetTriggerEventId() == PICK then to = GetTriggerUnit() end
-  return { unit = to, item = i }, i
-end)
+local left = event("left") :: (has: Has) -> Happening<boolean> -- a unit has an item no more
 
 local function has(u: unit, i: item): ()
   if IsUnitIllusion(u) then return end -- an image has the looks alone
-  for _, h in ipairs(held) do if h.item == i and h.unit == u then return end end
+  for _, h in ipairs { table.unpack(held) } do
+    if h.item == i and h.unit == u then return end
+    if h.item == i then happen(left, true, h) end
+  end
   detach("an item", function()
     local me = { unit = u, item = i, over = false }
     table.insert(held, me)
@@ -26,15 +23,28 @@ local function has(u: unit, i: item): ()
       me.over = true
       for at, h in ipairs(held) do if h == me then table.remove(held, at) end end
     end)
-    Units.died(u):ends()
-    moved(i):ends()
+    Units.fell(u):ends()
+    left(me):ends()
     local code = codes[GetItemTypeId(i)]
     if code then happen(code, me) end
     wait(math.huge)
   end)
 end
 
-moved():on(function(m) if m.unit then has(m.unit, m.item) end end)
+event("an item", { PICK, DROP }, function()
+  return { unit = GetTriggerUnit(), item = GetManipulatedItem(), has = GetTriggerEventId() == PICK }
+end)():on(function(m)
+  local u, i = m.unit, m.item
+  if m.has then return has(u, i) end
+  -- what a hero puts on, or back into his bag, he drops and picks up again in the same moment
+  if UnitExtendedInventorySize(u) > 0 then
+    wait(0)
+    if UnitHasItem(u, i) or UnitHasItemBagged(u, i) or UnitHasItemEquipped(u, i) then return end
+  end
+  for _, h in ipairs { table.unpack(held) } do
+    if h.item == i and h.unit == u then happen(left, true, h) end
+  end
+end)
 Units.came():on(function(u) -- with what it has already: a hero comes back with his items
   local function see(i: item?): () if i then has(u, i) end end
   for slot = 0, UnitInventorySize(u) - 1 do see(UnitItemInSlot(u, slot)) end
@@ -50,10 +60,13 @@ function Items.carried(what: string | ItemType, body: (unit, item) -> ()): ()
   local id, name = what :: string, what :: string
   if type(what) == "table" then id, name = what.id, what.name or what.id end
   local code = FourCC(id)
+  if id == what and not finished and GetObjectName(code) == "Default string" then
+    error(`the open map has no item type {id}`, 2)
+  end
   local function life(h: Has): ()
     if h.over then return end -- another's code has used it up or taken it away
-    Units.died(h.unit):ends()
-    moved(h.item):ends()
+    Units.fell(h.unit):ends()
+    left(h):ends()
     body(h.unit, h.item)
     wait(math.huge) -- what it gave stays until then
   end

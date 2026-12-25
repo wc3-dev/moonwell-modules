@@ -19,6 +19,14 @@ scene("what the modules do goes on in a loaded game", function()
   Combat.hurt(grunt):on(function(w) if not w.attack then taken += w.amount end end)
   Spells.teach(hero, types.bolt)
   multiply(hero, Units.size, 1.5)
+  give(hero, Units.damage, 50)
+  multiply(hero, Units.attackSpeed, 2)
+  local function attack(): string -- as the abilities have it that these two sit in
+    local a, b = BlzGetUnitAbility(hero, FourCC("ADN5")), BlzGetUnitAbility(hero, FourCC("AASw"))
+    local more = BlzGetAbilityIntegerLevelField(a, ABILITY_ILF_ATTACK_BONUS, 0)
+    return `{more}, {BlzGetAbilityRealLevelField(b, ABILITY_RLF_ATTACK_SPEED_INCREASE_ISX1, 0)}`
+  end
+  local attacks = attack()
 
   local loaded = false
   local frame: framehandle, sets, clicks = nil :: any, 0, 0
@@ -40,10 +48,27 @@ scene("what the modules do goes on in a loaded game", function()
     click = function() clicks += 1 end,
   })
 
+  local build: framehandle, shops, built = nil :: any, 0, false
+  Panels.show(me, {
+    kind = "GLUETEXTBUTTON", from = "ScriptDialogButton", wide = 0.12, high = 0.03, text = "Build",
+    sees = { { set = function(f: framehandle) build = f end, to = 1 } },
+    click = function()
+      Panels.show(me, { wide = 0.1, high = 0.02, text = "a shop", sees = {
+        { set = function() shops += 1 end, to = 1 },
+      } })
+      wait(3)
+      built = true
+    end,
+  })
+
   loads():on(function() loaded = true end)
   wait(1)
+  local function soon(holds: () -> boolean): () -- a busy computer is late to tell of a click
+    race(function() waitUntil(holds) end, function() wait(3) end)
+  end
   BlzFrameClick(frame)
-  wait(0.3)
+  BlzFrameClick(build)
+  soon(function() return clicks == 1 and shops == 1 end)
   check("the button works before", clicks == 1, clicks)
   SaveGameCheckpoint("mwtest", false)
   for _ = 1, 4 do
@@ -59,13 +84,16 @@ scene("what the modules do goes on in a loaded game", function()
   end
 
   wait(1)
-  check("the panel is made again", sets == 2 and BlzFrameIsVisible(frame), sets)
+  local seen = ask(me, function() return tostring(BlzFrameIsVisible(frame)) end)
+  check("the panel is made again", sets == 2 and seen == "true", sets)
   check("and nothing is set on the one that is lost", lost == 0, lost)
+  check("so is what a click has shown", shops == 2, shops)
   BlzFrameClick(frame)
-  wait(0.3)
+  soon(function() return clicks == 2 end)
   check("its button works", clicks == 2, clicks)
   local has = BlzGetUnitArmor(grunt) - armor
   check("numbers stay", math.abs(has - 5) < 0.05, has)
+  check("damage and the pace of attacks too", attack() == attacks, `{attack()}, not {attacks}`)
   check("a type's code goes on, and isn't begun again",
     math.abs(BlzGetUnitArmor(old) - once) < 0.05, BlzGetUnitArmor(old) - once)
   local guard = Units.spawn(types.guard, me, at(-300, 0))
@@ -83,5 +111,6 @@ scene("what the modules do goes on in a loaded game", function()
   KillUnit(grunt)
   wait(0.3)
   check("who waited for his death hears it", dead == 1, dead)
+  check("what a click has begun is done", built)
   check("no errors", #errors() == 0)
 end)

@@ -21,3 +21,8 @@ A `where` is a point, a unit, an item, or a region: its type is `Places.Where`.
 | `Places.around(where, far, degrees)` | The point so far off in a direction: 0 is right, 90 up |
 | `Places.effect(model, where, attach?)` | Shows a model, on a unit at its `"weapon"` or `"chest"` |
 | `Places.box(where)` | The middle's x and y, and half the width and height of a region |
+
+An item that a unit carries is for the game where it lay before: ask for the place of the unit. And
+a unit aboard a transport is where it got in, for as long as `IsUnitLoaded(unit)` is true.
+What is gone, such as a unit that was removed, has no place: to ask for it is an error. So keep
+`Places.of(unit)` from before, or ask `Units.alive` first.

@@ -6,15 +6,22 @@ export type Where = Point | widget | rect
 
 local Places = {}
 
-local function region(where: Where): boolean
-  return type(where) ~= "table" and tostring(where):sub(1, 5) == "rect:"
+-- What the game calls a kind of thing: a unit, an item, a destructable, or a rect for a region.
+local function kind(where: Where): string
+  return if type(where) == "table" then "point" else tostring(where):match("^%a+") or ""
 end
+
+-- Each kind's type. The game gives 0 for a thing that is gone, and the middle of the map for where.
+local TYPES: {[string]: (any) -> number} = {
+  unit = GetUnitTypeId, item = GetItemTypeId, destructable = GetDestructableTypeId,
+}
 
 ---The middle of a place, and half its width and height, which only a region has.
 function Places.box(where: Where): (number, number, number, number)
   if type(where) == "table" then return where.x, where.y, 0, 0 end
-  local w = where :: any
-  if not region(where) then return GetWidgetX(w), GetWidgetY(w), 0, 0 end
+  local w, is = where :: any, kind(where)
+  if TYPES[is] and TYPES[is](w) == 0 then error(`the {is} is gone, and so is its place`, 3) end
+  if is ~= "rect" then return GetWidgetX(w), GetWidgetY(w), 0, 0 end
   local x, y = GetRectCenterX(w), GetRectCenterY(w)
   return x, y, GetRectMaxX(w) - x, GetRectMaxY(w) - y
 end
@@ -46,7 +53,7 @@ end
 
 ---Shows a model at a place, or on a unit or item, for as long as the running script lasts.
 function Places.effect(model: string, where: Where, attach: string?): effect
-  if type(where) ~= "table" and not region(where) then
+  if type(where) ~= "table" and kind(where) ~= "rect" then
     return own(AddSpecialEffectTarget(model, where :: any, attach or "origin"), DestroyEffect)
   end
   local p = Places.of(where)

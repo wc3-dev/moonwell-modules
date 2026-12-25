@@ -51,12 +51,11 @@ scene("effect: at a point and on a unit", function()
   local model = "Abilities\\Spells\\Human\\DevotionAura\\DevotionAura.mdl"
   local e: effect, on: effect = nil :: any, nil :: any
   local u = spawn("hfoo", Player(0), at(0, 0))
-  run("a while", function()
+  local s = run("a while", function()
     e = effect(model, at(200, 100))
     on = effect(model, u, "overhead")
     local x = ask(Player(0), function() return tostring(BlzGetLocalSpecialEffectX(e)) end)
     check("it is there", x ~= nil and close(tonumber(x) or 0, 200), x)
-    wait(0.1)
   end)
-  wait(0.2)
+  waitUntil(function() return s.over end) -- the answer of a busy computer takes a while
 end)

@@ -29,4 +29,4 @@ end)
 `attack` is true for an attack and false for what a spell or your code does. Your code hurts with
 the game's `UnitDamageTarget`. The game's table counts there: `ATTACK_TYPE_MAGIC` does double to a
 footman and half to a hero. `ATTACK_TYPE_CHAOS` with `DAMAGE_TYPE_UNIVERSAL` takes just the life
-that you say.
+that you say, though none from a unit that is banished.
